@@ -1,0 +1,5 @@
+• Use a controller attached to your phone: its buttons, sticks and D-pad drive the host
+• Optional trackpad on the Gamepad screen, movable and resizable in Edit Layout
+• Optional: hide the on-screen controls while a controller is attached
+• Optional typing preview on top of the keyboard
+• The home page now follows the phone's rotation

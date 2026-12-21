@@ -3,13 +3,16 @@
 All notable user-facing changes to Simply Bluke, a fork of [Bluke](https://github.com/arnav-kr/Bluke) by Arnav Kumar, are documented in this file. Entries before 1.1.1 come from the original Bluke project.
 For detailed usage instructions, see the [Usage Guide](docs/USAGE.md).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-21
 
 ### Added
 - **Play with a controller attached to your phone:** A clip-on controller (like a Backbone or Razer Kishi) or a gamepad paired to the phone now drives the host while the Gamepad screen is open: face buttons, bumpers and triggers, Select/Start, stick clicks, the Guide button, the D-pad and both sticks, in every controller mode. On-screen controls keep working at the same time: buttons combine, and for each stick the one pushed further wins. Stick drift is ignored and everything is released when you leave the screen.
 - **Trackpad on the Gamepad screen (optional, off by default):** The hand button in the Gamepad toolbar (or Controller settings → **Trackpad on gamepad screen**) adds a small trackpad for the mouse, with the same taps, right-click and scrolling as the Touchpad mode. It sits in the free space in the middle, and **Edit Layout** lets you move it and resize it from half to triple size, separately for portrait and landscape.
 - **Hide on-screen controls with a controller (optional):** Controller settings → **Hide on-screen controls with a controller** hides the buttons and sticks while a controller is attached, leaving only the trackpad. They return when you unplug it, and Edit Layout still shows everything.
 - **Typing preview (optional, off by default):** Settings → Keyboard → **Typing preview** → **Show what you type** adds a line at the top of the keyboard with the last characters you typed, so you can catch a typo without looking at the other screen. It keeps the last 40 characters (5 to 40) and clears itself after 10 seconds without typing (3 to 30), on Enter, Tab, arrow keys or a trackpad touch, when you leave the keyboard and on disconnect. Backspace removes the last character and shortcuts show as, for example, **Ctrl+C**. The eye button turns the text into dots for passwords; **Start hidden** makes that the default. **Size** sets the line height and text size together (Small to Extra large), and **Show spaces as dots** draws spaces as · so double and trailing spaces show. What you type is kept in memory only: never saved, logged or backed up, and screen readers hear only how many characters there are.
+
+### Improved & Fixed
+- **Home page follows rotation:** The home page now turns with the phone instead of staying upright, with side margins in landscape and a scrollable Bluetooth-off screen. The laptop layout is limited to large screens, so phones and closed foldables in landscape keep the phone layout.
 
 ## [1.2.1] - 2026-12-21
 
