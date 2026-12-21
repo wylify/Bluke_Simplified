@@ -258,6 +258,21 @@ fun HomeScreen(
         ModifierLatch(enabled = sharedPrefs.getBoolean(STICKY_MODIFIERS_PREFERENCE, true))
     }
     var latchedKeys by remember { mutableStateOf<Map<Int, LatchState>>(emptyMap()) }
+
+    // Typing preview (TypingPreview.kt). What was typed is kept only here, in plain `remember`
+    // and never `rememberSaveable`, so it is never written to saved state.
+    var isTypingPreviewEnabled by remember { mutableStateOf(sharedPrefs.isTypingPreviewEnabled()) }
+    var typingPreviewLength by remember { mutableIntStateOf(sharedPrefs.typingPreviewLength()) }
+    var typingPreviewClearSeconds by remember { mutableIntStateOf(sharedPrefs.typingPreviewClearSeconds()) }
+    var typingPreview by remember { mutableStateOf(TypingPreviewState()) }
+    var typingPreviewSize by remember { mutableStateOf(sharedPrefs.typingPreviewSize()) }
+    var typingPreviewShowsSpaceDots by remember { mutableStateOf(sharedPrefs.typingPreviewShowsSpaceDots()) }
+    var isTypingPreviewMasked by remember { mutableStateOf(sharedPrefs.typingPreviewStartsMasked()) }
+    // Bumped on every key shown, so the clear timer starts again.
+    var typingPreviewRevision by remember { mutableIntStateOf(0) }
+    fun clearTypingPreview() {
+        typingPreview = TypingPreviewState()
+    }
     // The physical Alt/Sym key picks the phone keyboard's printed symbols. It latches
     // like the on-screen modifiers but is never sent to the host itself.
     val phoneLayerLatch = remember {
@@ -540,6 +555,38 @@ fun HomeScreen(
         layoutCycleSpaceActive = false
         touchLayer = TouchLayer.BASE
         btManager.releaseAllInputs()
+        // Also runs on rotating, leaving the keyboard and leaving the app.
+        clearTypingPreview()
+    }
+
+    // The typing preview clears itself after a pause, on disconnect, on a host change,
+    // and when it is turned off. Each keyboard session starts with the chosen masking.
+    LaunchedEffect(typingPreviewRevision, typingPreviewClearSeconds) {
+        if (!typingPreview.isEmpty) {
+            delay(typingPreviewClearSeconds * 1000L)
+            clearTypingPreview()
+        }
+    }
+    LaunchedEffect(isConnected, homeUiState.connectedDevice, isTypingPreviewEnabled) {
+        clearTypingPreview()
+    }
+    LaunchedEffect(isKeyboardActive) {
+        if (isKeyboardActive) isTypingPreviewMasked = sharedPrefs.typingPreviewStartsMasked()
+    }
+
+    /** Adds a key just pressed to the typing preview, when it is on, connected to a host or not. */
+    fun showKeyInTypingPreview(usage: Int) {
+        if (!isTypingPreviewEnabled) return
+        val modifiers = (KeyboardLayouts.MOD_LCTRL..KeyboardLayouts.MOD_RWIN).filterTo(mutableSetOf(), btManager::isModifierHeld)
+        typingPreview = typingPreview.afterKey(
+            usage = usage,
+            modifiers = modifiers,
+            capsLock = isCapsLockActive,
+            layout = characterLayout,
+            hostOs = keyboardHostOs,
+            maxLength = typingPreviewLength,
+        )
+        typingPreviewRevision++
     }
 
     // Rotating, leaving the keyboard or leaving the app lets go of every key,
@@ -559,6 +606,11 @@ fun HomeScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     modifierLatch.enabled = sharedPrefs.getBoolean(STICKY_MODIFIERS_PREFERENCE, true)
                     phoneLayerLatch.enabled = modifierLatch.enabled
+                    isTypingPreviewEnabled = sharedPrefs.isTypingPreviewEnabled()
+                    typingPreviewLength = sharedPrefs.typingPreviewLength()
+                    typingPreviewClearSeconds = sharedPrefs.typingPreviewClearSeconds()
+                    typingPreviewSize = sharedPrefs.typingPreviewSize()
+                    typingPreviewShowsSpaceDots = sharedPrefs.typingPreviewShowsSpaceDots()
                 }
                 else -> Unit
             }
@@ -687,6 +739,7 @@ fun HomeScreen(
                 activePressedKeys.add(keyCode)
                 vibrateForKey()
                 btManager.sendKey(keyCode, true)
+                showKeyInTypingPreview(keyCode)
 
                 // Only toggle status indicators locally if we are disconnected OR in device-controlled mode.
                 // In Host-Controlled mode, we wait for the Host OS to send an LED Output Report (to ensure true sync).
@@ -730,6 +783,7 @@ fun HomeScreen(
             press.suppressedModifiers.forEach { btManager.sendKey(it, false) }
             press.addedModifiers.forEach { btManager.sendKey(it, true) }
             btManager.sendKey(press.usage, true)
+            if (!press.isModifier) showKeyInTypingPreview(press.usage)
         }
         if (!press.isModifier) phoneLayerLatch.onOtherKeyDown()
     }
@@ -1243,6 +1297,23 @@ fun HomeScreen(
                                     },
                                     showKeyPreview = useTouchLayout && isKeyPreviewEnabled,
                                     style = keyboardStyle,
+                                    // Optional typing preview, the keyboard's top line: the last
+                                    // characters typed, kept in memory only.
+                                    topBar = if (isTypingPreviewEnabled) {
+                                        {
+                                            TypingPreviewStrip(
+                                                preview = typingPreview,
+                                                masked = isTypingPreviewMasked,
+                                                onToggleMasked = {
+                                                    isTypingPreviewMasked = !isTypingPreviewMasked
+                                                    vibrateKeyPress()
+                                                },
+                                                size = typingPreviewSize,
+                                                showSpaceDots = typingPreviewShowsSpaceDots,
+                                            )
+                                        }
+                                    } else null,
+                                    topBarHeight = typingPreviewSize.heightDp.dp,
                                     onKeyPressChange = { code, press -> handleLocalKeyPress(code, press) }
                                 )
                                 KeyboardLayoutSwitcherOverlay(
@@ -1282,6 +1353,8 @@ fun HomeScreen(
                                     sharedPrefs = sharedPrefs,
                                     style = keyboardStyle,
                                     modifier = trackpadModifier,
+                                    // A click may move the host's cursor, so the preview would be wrong.
+                                    onTouch = ::clearTypingPreview,
                                 )
                             },
                             keyboard = { keyboardModifier, fixedHeight -> KeyboardPanel(keyboardModifier, fixedHeight) },

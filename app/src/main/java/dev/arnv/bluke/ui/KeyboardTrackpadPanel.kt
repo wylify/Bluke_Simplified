@@ -36,6 +36,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -56,8 +58,11 @@ fun KeyboardTrackpadPanel(
     sharedPrefs: SharedPreferences,
     style: KeyboardStyle,
     modifier: Modifier = Modifier,
+    /** Called when a finger lands on the trackpad. It sees the touch without taking it. */
+    onTouch: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val currentOnTouch by rememberUpdatedState(onTouch)
     val sensitivity by rememberTouchpadSpeed(
         sharedPrefs, TOUCHPAD_POINTER_SPEED_PREFERENCE, DEFAULT_TOUCHPAD_POINTER_SPEED,
     )
@@ -83,6 +88,14 @@ fun KeyboardTrackpadPanel(
     Box(
         modifier = modifier
             .cyberTrackpad(cornerRadius = if (minimal) 6.dp else 10.dp)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press) currentOnTouch()
+                    }
+                }
+            }
             .testTag("keyboard_trackpad"),
     ) {
         TouchGestureLayer(

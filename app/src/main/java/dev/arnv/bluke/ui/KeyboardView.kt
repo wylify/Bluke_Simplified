@@ -43,6 +43,9 @@ fun KeyboardView(
     showKeyPreview: Boolean = false,
     style: KeyboardStyle = KeyboardStyle.MECHANICAL,
     onKeySelected: ((KeyLayoutInfo) -> Unit)? = null,
+    /** A line drawn on top of the keys, exactly as wide as the keyboard, [topBarHeight] tall. */
+    topBar: (@Composable () -> Unit)? = null,
+    topBarHeight: Dp = 0.dp,
     onKeyPressChange: (Int, Boolean) -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -63,7 +66,8 @@ fun KeyboardView(
 
         // Adjust constraints perfectly to take up absolutely maximum available space without dead zones
         val usableWidthDp = maxWidth - (outerBoxPadding * 2) - (platePadding * 2)
-        val usableHeightDp = maxHeight - (outerBoxPadding * 2) - (platePadding * 2)
+        val barHeight = if (topBar != null) topBarHeight else 0.dp
+        val usableHeightDp = maxHeight - (outerBoxPadding * 2) - (platePadding * 2) - barHeight
 
         val widthBasedUnit = usableWidthDp / totalLayoutWidthInUnits
         val heightBasedUnit = usableHeightDp / totalLayoutHeightInUnits
@@ -91,6 +95,10 @@ fun KeyboardView(
         val currentOnKeySelected by rememberUpdatedState(onKeySelected)
         val currentOnKeyPressChange by rememberUpdatedState(onKeyPressChange)
 
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (topBar != null) {
+            Box(Modifier.width(plateWidth + (platePadding * 2)).height(barHeight)) { topBar() }
+        }
         // Keyboard Case plate well holding absolutely-positioned keycaps (guarantees perfect grid alignments)
         Box(
             modifier = Modifier
@@ -249,6 +257,7 @@ fun KeyboardView(
                     }
                 }
             }
+        }
         }
         }
     }

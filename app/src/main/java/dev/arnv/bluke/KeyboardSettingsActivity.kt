@@ -26,6 +26,12 @@ import androidx.compose.material.icons.automirrored.filled.ViewQuilt
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,6 +89,21 @@ import dev.arnv.bluke.ui.STICKY_MODIFIERS_PREFERENCE
 import dev.arnv.bluke.ui.SettingsCardGroup
 import dev.arnv.bluke.ui.SettingsGroup
 import dev.arnv.bluke.ui.SettingsItemData
+import dev.arnv.bluke.ui.TYPING_PREVIEW_CLEAR_SECONDS
+import dev.arnv.bluke.ui.TYPING_PREVIEW_CLEAR_SECONDS_PREFERENCE
+import dev.arnv.bluke.ui.TYPING_PREVIEW_LENGTHS
+import dev.arnv.bluke.ui.TYPING_PREVIEW_LENGTH_PREFERENCE
+import dev.arnv.bluke.ui.TYPING_PREVIEW_PREFERENCE
+import dev.arnv.bluke.ui.TYPING_PREVIEW_START_MASKED_PREFERENCE
+import dev.arnv.bluke.ui.isTypingPreviewEnabled
+import dev.arnv.bluke.ui.typingPreviewClearSeconds
+import dev.arnv.bluke.ui.typingPreviewLength
+import dev.arnv.bluke.ui.typingPreviewStartsMasked
+import dev.arnv.bluke.ui.TYPING_PREVIEW_SIZE_PREFERENCE
+import dev.arnv.bluke.ui.TYPING_PREVIEW_SPACE_DOTS_PREFERENCE
+import dev.arnv.bluke.ui.TypingPreviewSize
+import dev.arnv.bluke.ui.typingPreviewShowsSpaceDots
+import dev.arnv.bluke.ui.typingPreviewSize
 import dev.arnv.bluke.ui.theme.MyApplicationTheme
 
 class KeyboardSettingsActivity : ComponentActivity() {
@@ -107,6 +128,24 @@ class KeyboardSettingsActivity : ComponentActivity() {
                 var hostOs by remember { mutableStateOf(preferences.keyboardHostOs()) }
                 var stickyModifiers by remember { mutableStateOf(preferences.getBoolean(STICKY_MODIFIERS_PREFERENCE, true)) }
                 var keyPreview by remember { mutableStateOf(preferences.getBoolean(KEY_PREVIEW_PREFERENCE, true)) }
+                var typingPreview by remember { mutableStateOf(preferences.isTypingPreviewEnabled()) }
+                var typingPreviewLength by remember { mutableStateOf(preferences.typingPreviewLength()) }
+                var typingPreviewClearSeconds by remember { mutableStateOf(preferences.typingPreviewClearSeconds()) }
+                var typingPreviewMasked by remember { mutableStateOf(preferences.typingPreviewStartsMasked()) }
+                fun setTypingPreview(enabled: Boolean) {
+                    typingPreview = enabled
+                    preferences.edit { putBoolean(TYPING_PREVIEW_PREFERENCE, enabled) }
+                }
+                var typingPreviewSize by remember { mutableStateOf(preferences.typingPreviewSize()) }
+                var typingPreviewSpaceDots by remember { mutableStateOf(preferences.typingPreviewShowsSpaceDots()) }
+                fun setTypingPreviewSpaceDots(enabled: Boolean) {
+                    typingPreviewSpaceDots = enabled
+                    preferences.edit { putBoolean(TYPING_PREVIEW_SPACE_DOTS_PREFERENCE, enabled) }
+                }
+                fun setTypingPreviewMasked(masked: Boolean) {
+                    typingPreviewMasked = masked
+                    preferences.edit { putBoolean(TYPING_PREVIEW_START_MASKED_PREFERENCE, masked) }
+                }
                 var keyVibration by remember { mutableStateOf(preferences.isKeyVibrationEnabled()) }
                 var keyVibrationStrength by remember { mutableStateOf(preferences.keyVibrationStrength()) }
                 var keyboardStyle by remember {
@@ -356,6 +395,65 @@ class KeyboardSettingsActivity : ComponentActivity() {
                             ),
                         )
                         SettingsCardGroup(
+                            title = "Typing preview",
+                            items = buildList {
+                                add(
+                                    SettingsItemData(
+                                        title = "Show what you type",
+                                        subtitle = "A line at the top of the keyboard with the last characters typed. " +
+                                            "Kept in memory only, never saved, and cleared after a pause",
+                                        icon = { Icon(Icons.Default.Visibility, null, tint = MaterialTheme.colorScheme.primary) },
+                                        action = { Switch(checked = typingPreview, onCheckedChange = ::setTypingPreview) },
+                                        onClick = { setTypingPreview(!typingPreview) },
+                                    ),
+                                )
+                                if (typingPreview) {
+                                    add(
+                                        SettingsItemData(
+                                            title = "Characters shown",
+                                            subtitle = "Last $typingPreviewLength characters",
+                                            icon = { Icon(Icons.Default.Straighten, null, tint = MaterialTheme.colorScheme.primary) },
+                                            onClick = { dialog = KeyboardDialog.TYPING_PREVIEW_LENGTH },
+                                        ),
+                                    )
+                                    add(
+                                        SettingsItemData(
+                                            title = "Clear after",
+                                            subtitle = "$typingPreviewClearSeconds seconds without typing",
+                                            icon = { Icon(Icons.Default.Timer, null, tint = MaterialTheme.colorScheme.primary) },
+                                            onClick = { dialog = KeyboardDialog.TYPING_PREVIEW_CLEAR },
+                                        ),
+                                    )
+                                    add(
+                                        SettingsItemData(
+                                            title = "Size",
+                                            subtitle = "${typingPreviewSize.displayName} line and text",
+                                            icon = { Icon(Icons.Default.FormatSize, null, tint = MaterialTheme.colorScheme.primary) },
+                                            onClick = { dialog = KeyboardDialog.TYPING_PREVIEW_SIZE },
+                                        ),
+                                    )
+                                    add(
+                                        SettingsItemData(
+                                            title = "Show spaces as dots",
+                                            subtitle = "Draw each space as · so double and trailing spaces are easy to spot",
+                                            icon = { Icon(Icons.Default.SpaceBar, null, tint = MaterialTheme.colorScheme.primary) },
+                                            action = { Switch(checked = typingPreviewSpaceDots, onCheckedChange = ::setTypingPreviewSpaceDots) },
+                                            onClick = { setTypingPreviewSpaceDots(!typingPreviewSpaceDots) },
+                                        ),
+                                    )
+                                    add(
+                                        SettingsItemData(
+                                            title = "Start hidden",
+                                            subtitle = "Show dots instead of characters until you tap the eye button",
+                                            icon = { Icon(Icons.Default.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary) },
+                                            action = { Switch(checked = typingPreviewMasked, onCheckedChange = ::setTypingPreviewMasked) },
+                                            onClick = { setTypingPreviewMasked(!typingPreviewMasked) },
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        SettingsCardGroup(
                             title = "Customization",
                             items = listOf(
                                 SettingsItemData(
@@ -397,6 +495,42 @@ class KeyboardSettingsActivity : ComponentActivity() {
                         onSelect = { index ->
                             lockSyncMode = if (index == 0) "host" else "device"
                             preferences.edit { putString("lock_sync_mode", lockSyncMode) }
+                            dialog = null
+                        },
+                        onDismiss = { dialog = null },
+                    )
+                    KeyboardDialog.TYPING_PREVIEW_LENGTH -> ChoiceDialog(
+                        title = "Characters shown",
+                        explanation = "How many of the last characters the typing preview keeps. Older ones are dropped.",
+                        choices = TYPING_PREVIEW_LENGTHS.map { "$it characters" },
+                        selectedIndex = TYPING_PREVIEW_LENGTHS.indexOf(typingPreviewLength),
+                        onSelect = { index ->
+                            typingPreviewLength = TYPING_PREVIEW_LENGTHS[index]
+                            preferences.edit { putInt(TYPING_PREVIEW_LENGTH_PREFERENCE, typingPreviewLength) }
+                            dialog = null
+                        },
+                        onDismiss = { dialog = null },
+                    )
+                    KeyboardDialog.TYPING_PREVIEW_SIZE -> ChoiceDialog(
+                        title = "Typing preview size",
+                        explanation = "Sets the height of the line above the keys and the size of its text together.",
+                        choices = TypingPreviewSize.entries.map { it.displayName },
+                        selectedIndex = TypingPreviewSize.entries.indexOf(typingPreviewSize),
+                        onSelect = { index ->
+                            typingPreviewSize = TypingPreviewSize.entries[index]
+                            preferences.edit { putString(TYPING_PREVIEW_SIZE_PREFERENCE, typingPreviewSize.preferenceValue) }
+                            dialog = null
+                        },
+                        onDismiss = { dialog = null },
+                    )
+                    KeyboardDialog.TYPING_PREVIEW_CLEAR -> ChoiceDialog(
+                        title = "Clear after",
+                        explanation = "The typing preview also clears on Enter, when you leave the keyboard and on disconnect.",
+                        choices = TYPING_PREVIEW_CLEAR_SECONDS.map { "$it seconds" },
+                        selectedIndex = TYPING_PREVIEW_CLEAR_SECONDS.indexOf(typingPreviewClearSeconds),
+                        onSelect = { index ->
+                            typingPreviewClearSeconds = TYPING_PREVIEW_CLEAR_SECONDS[index]
+                            preferences.edit { putInt(TYPING_PREVIEW_CLEAR_SECONDS_PREFERENCE, typingPreviewClearSeconds) }
                             dialog = null
                         },
                         onDismiss = { dialog = null },
@@ -508,7 +642,7 @@ class KeyboardSettingsActivity : ComponentActivity() {
     }
 }
 
-private enum class KeyboardDialog { LAPTOP_TRACKPAD, TYPING_LAYOUT, CAPS_LOCK, ORIENTATION, PORTRAIT_LAYOUT, STYLE, TRACKPAD_SIDE, VIBRATION_STRENGTH, HOST_OS, HARDWARE_MODE }
+private enum class KeyboardDialog { LAPTOP_TRACKPAD, TYPING_LAYOUT, CAPS_LOCK, ORIENTATION, PORTRAIT_LAYOUT, STYLE, TRACKPAD_SIDE, VIBRATION_STRENGTH, HOST_OS, HARDWARE_MODE, TYPING_PREVIEW_LENGTH, TYPING_PREVIEW_CLEAR, TYPING_PREVIEW_SIZE }
 
 @Composable
 internal fun ChoiceDialog(

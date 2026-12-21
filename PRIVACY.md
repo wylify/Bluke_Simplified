@@ -1,6 +1,6 @@
 # Privacy Policy for Bluke
 
-Last updated: November 16, 2026
+Last updated: December 21, 2026
 
 **Bluke** ("the App") is committed to protecting your privacy. This Privacy Policy explains how the App handles user information and data.
 
@@ -12,6 +12,7 @@ Bluke operates as a standalone tool that turns your Android device into a Blueto
 
 * **No Personal Data Collection**: The App does not collect, store, transmit, or share any personal information, such as your name, email address, phone number, location, or device identifiers.
 * **No Keystroke Logging**: The App emulates a physical keyboard and processes your key taps locally and in real time. Your keystrokes are transmitted directly to your paired target device (e.g., PC, Mac, Smart TV) via Bluetooth HID and are **never** logged, saved, cached, or transmitted over the internet or to any third party.
+* **Optional Typing Preview**: If you turn on Settings → Keyboard → Typing preview (it is off unless you turn it on), the App shows the last characters you typed (40 by default), whether or not a device is connected, in a line at the top of the keyboard. They are kept only in memory while the keyboard screen is open, are never written to storage, logs or backups, and are cleared after a few seconds without typing (10 by default), when you press Enter, leave the keyboard or disconnect. Screen readers are told only how many characters there are. The strip is visible on screen, so it can appear in a screenshot; its eye button shows dots instead.
 * **No Telemetry or Analytics**: The App does not contain any tracking software, telemetry, cookies, or third-party analytics libraries.
 * **Optional Update Check**: If you turn on "Check for updates" (the App asks once when first opened; it is off unless you agree), the App asks GitHub's public API for the latest Simply Bluke release while the App is open, at most once per interval you choose. The request contains no personal data or keystrokes; like any web request, GitHub sees your IP address. Nothing is downloaded unless you tap Download, which opens the link in your browser.
 

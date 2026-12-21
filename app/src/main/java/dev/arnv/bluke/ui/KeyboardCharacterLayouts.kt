@@ -142,6 +142,53 @@ private fun KeyboardCharacterLayout.legendOverrides(): Map<Int, KeyLegend> = whe
     )
 }
 
+/**
+ * The character a key on this layout's keyboard shows for [usage], the HID usage it sends,
+ * or null when the key types no character. Latin layouts send the US key for each legend,
+ * so the US character is the legend; ЙЦУКЕН keeps physical usages, so its legends are read back.
+ */
+internal fun KeyboardCharacterLayout.characterFor(usage: Int, shift: Boolean, capsLock: Boolean): Char? {
+    if (this == KeyboardCharacterLayout.RUSSIAN_JCUKEN) {
+        val legend = legendOverrides()[usage]
+        val normal = legend?.normal?.singleOrNull()
+        if (legend != null && normal != null) {
+            if (normal.isLetter()) return if (shift != capsLock) normal.uppercaseChar() else normal.lowercaseChar()
+            return if (shift) legend.shifted.singleOrNull() ?: normal else normal
+        }
+    }
+    if (usage in KeyboardLayouts.KEY_A..KeyboardLayouts.KEY_Z) {
+        val letter = 'a' + (usage - KeyboardLayouts.KEY_A)
+        return if (shift != capsLock) letter.uppercaseChar() else letter
+    }
+    val (normal, shifted) = usSymbolKeys[usage] ?: return null
+    return if (shift) shifted else normal
+}
+
+private val usSymbolKeys: Map<Int, Pair<Char, Char>> = mapOf(
+    KeyboardLayouts.KEY_1 to ('1' to '!'),
+    KeyboardLayouts.KEY_2 to ('2' to '@'),
+    KeyboardLayouts.KEY_3 to ('3' to '#'),
+    KeyboardLayouts.KEY_4 to ('4' to '$'),
+    KeyboardLayouts.KEY_5 to ('5' to '%'),
+    KeyboardLayouts.KEY_6 to ('6' to '^'),
+    KeyboardLayouts.KEY_7 to ('7' to '&'),
+    KeyboardLayouts.KEY_8 to ('8' to '*'),
+    KeyboardLayouts.KEY_9 to ('9' to '('),
+    KeyboardLayouts.KEY_0 to ('0' to ')'),
+    KeyboardLayouts.KEY_SPACE to (' ' to ' '),
+    KeyboardLayouts.KEY_MINUS to ('-' to '_'),
+    KeyboardLayouts.KEY_EQUAL to ('=' to '+'),
+    KeyboardLayouts.KEY_LBRACKET to ('[' to '{'),
+    KeyboardLayouts.KEY_RBRACKET to (']' to '}'),
+    KeyboardLayouts.KEY_BACKSLASH to ('\\' to '|'),
+    KeyboardLayouts.KEY_SEMICOLON to (';' to ':'),
+    KeyboardLayouts.KEY_APOSTROPHE to ('\'' to '"'),
+    KeyboardLayouts.KEY_GRAVE to ('`' to '~'),
+    KeyboardLayouts.KEY_COMMA to (',' to '<'),
+    KeyboardLayouts.KEY_PERIOD to ('.' to '>'),
+    KeyboardLayouts.KEY_SLASH to ('/' to '?'),
+)
+
 private fun physicalLegend(
     keyCode: Int,
     normal: String,

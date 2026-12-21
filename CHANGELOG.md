@@ -3,6 +3,11 @@
 All notable user-facing changes to Simply Bluke, a fork of [Bluke](https://github.com/arnav-kr/Bluke) by Arnav Kumar, are documented in this file. Entries before 1.1.1 come from the original Bluke project.
 For detailed usage instructions, see the [Usage Guide](docs/USAGE.md).
 
+## [Unreleased]
+
+### Added
+- **Typing preview (optional, off by default):** Settings → Keyboard → **Typing preview** → **Show what you type** adds a line at the top of the keyboard with the last characters you typed, so you can catch a typo without looking at the other screen. It keeps the last 40 characters (5 to 40) and clears itself after 10 seconds without typing (3 to 30), on Enter, Tab, arrow keys or a trackpad touch, when you leave the keyboard and on disconnect. Backspace removes the last character and shortcuts show as, for example, **Ctrl+C**. The eye button turns the text into dots for passwords; **Start hidden** makes that the default. **Size** sets the line height and text size together (Small to Extra large), and **Show spaces as dots** draws spaces as · so double and trailing spaces show. What you type is kept in memory only: never saved, logged or backed up, and screen readers hear only how many characters there are.
+
 ## [1.2.1] - 2026-12-21
 
 ### Improved & Fixed
