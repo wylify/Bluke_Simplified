@@ -14,12 +14,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.getValue
@@ -32,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.arnv.bluke.bluetooth.GAMEPAD_DPAD_MODE_PREFERENCE
 import dev.arnv.bluke.bluetooth.GamepadDpadOutputMode
+import dev.arnv.bluke.ui.GAMEPAD_HIDE_CONTROLS_PREFERENCE
+import dev.arnv.bluke.ui.GAMEPAD_TRACKPAD_PREFERENCE
 import dev.arnv.bluke.ui.SettingsCardGroup
 import dev.arnv.bluke.ui.SettingsItemData
 import dev.arnv.bluke.ui.theme.MyApplicationTheme
@@ -47,6 +52,8 @@ class ControllerSettingsActivity : ComponentActivity() {
                     mutableStateOf(GamepadDpadOutputMode.fromPreference(preferences.getString(GAMEPAD_DPAD_MODE_PREFERENCE, null)))
                 }
                 var showDialog by remember { mutableStateOf(false) }
+                var trackpadEnabled by remember { mutableStateOf(preferences.getBoolean(GAMEPAD_TRACKPAD_PREFERENCE, false)) }
+                var hideControls by remember { mutableStateOf(preferences.getBoolean(GAMEPAD_HIDE_CONTROLS_PREFERENCE, false)) }
                 val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 Scaffold(
                     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -73,6 +80,28 @@ class ControllerSettingsActivity : ComponentActivity() {
                                     subtitle = dpadMode.description,
                                     icon = { Icon(Icons.Default.Gamepad, null, tint = MaterialTheme.colorScheme.primary) },
                                     onClick = { showDialog = true },
+                                ),
+                                SettingsItemData(
+                                    title = "Trackpad on gamepad screen",
+                                    subtitle = "A small trackpad for the mouse. Move and resize it with Edit Layout.",
+                                    icon = { Icon(Icons.Default.TouchApp, null, tint = MaterialTheme.colorScheme.primary) },
+                                    action = {
+                                        Switch(trackpadEnabled, {
+                                            trackpadEnabled = it
+                                            preferences.edit { putBoolean(GAMEPAD_TRACKPAD_PREFERENCE, it) }
+                                        })
+                                    },
+                                ),
+                                SettingsItemData(
+                                    title = "Hide on-screen controls with a controller",
+                                    subtitle = "While a game controller is attached to the phone, only the trackpad stays on screen. Edit Layout still shows everything.",
+                                    icon = { Icon(Icons.Default.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary) },
+                                    action = {
+                                        Switch(hideControls, {
+                                            hideControls = it
+                                            preferences.edit { putBoolean(GAMEPAD_HIDE_CONTROLS_PREFERENCE, it) }
+                                        })
+                                    },
                                 ),
                             ),
                         )

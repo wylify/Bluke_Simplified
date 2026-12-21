@@ -84,6 +84,10 @@ Simply Bluke includes **three controller profiles** that switch instantly withou
 | **Android** | Android games & Android TV | Calibrated for Android mobile games (fixes the right stick) |
 | **Web** | Browser games & online testers | Sends D-pad directions as buttons so browser games recognize them |
 
+**Use a controller attached to your phone:** A clip-on controller or a gamepad paired to the phone drives the host while this screen is open (buttons, D-pad, both sticks and triggers), alongside the on-screen controls. In *Controller Settings* you can also hide the on-screen controls while a controller is attached.
+
+**Trackpad:** The hand button in the toolbar (or *Controller Settings → Trackpad on gamepad screen*) adds a small trackpad for the mouse. Move and resize it in **Edit Layout**.
+
 > [!TIP]
 > **Playing PC Games on Steam?**
 > Simply Bluke is recognized by Windows as a standard generic controller. Many modern Windows games require Xbox controller format. Enable **Steam Input** to play any PC game with Simply Bluke. See [Troubleshooting: PC Games & Steam](#pc-games-ignore-the-controller).
@@ -113,7 +117,7 @@ A dedicated remote for couch media browsing and presentations.
 ### Controls & Connection
 * **Quick-Cycle Choices:** Pick which layouts, themes, and controller modes appear when tapping toolbar buttons.
 * **Behavior:** Turn on phone volume button forwarding, switch touchpad natural scrolling on or off, or enable the experimental *Keep audio on this phone* setting.
-* **Controller Settings:** Set your default gamepad mode.
+* **Controller Settings:** Set your default gamepad mode, show the gamepad trackpad, and hide the on-screen controls while a controller is attached.
 
 ### Support & Developer Options
 * Access in-app help, view open-source licenses, and test input response.

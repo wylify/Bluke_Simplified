@@ -182,8 +182,33 @@ fun GamepadView(
         )
     }
 
+    var trackpadEnabled by remember(sharedPrefs) {
+        mutableStateOf(sharedPrefs.getBoolean(GAMEPAD_TRACKPAD_PREFERENCE, false))
+    }
+    var hideControlsWithController by remember(sharedPrefs) {
+        mutableStateOf(sharedPrefs.getBoolean(GAMEPAD_HIDE_CONTROLS_PREFERENCE, false))
+    }
+    var controllerAttached by remember { mutableStateOf(hasGameController()) }
+    DisposableEffect(context) {
+        val inputManager = context.getSystemService(Context.INPUT_SERVICE) as android.hardware.input.InputManager
+        val deviceListener = object : android.hardware.input.InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) { controllerAttached = hasGameController() }
+            override fun onInputDeviceRemoved(deviceId: Int) { controllerAttached = hasGameController() }
+            override fun onInputDeviceChanged(deviceId: Int) { controllerAttached = hasGameController() }
+        }
+        inputManager.registerInputDeviceListener(deviceListener, null)
+        controllerAttached = hasGameController()
+        onDispose { inputManager.unregisterInputDeviceListener(deviceListener) }
+    }
+
     DisposableEffect(sharedPrefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+            if (key == GAMEPAD_TRACKPAD_PREFERENCE) {
+                trackpadEnabled = preferences.getBoolean(GAMEPAD_TRACKPAD_PREFERENCE, false)
+            }
+            if (key == GAMEPAD_HIDE_CONTROLS_PREFERENCE) {
+                hideControlsWithController = preferences.getBoolean(GAMEPAD_HIDE_CONTROLS_PREFERENCE, false)
+            }
             if (key == GAMEPAD_DPAD_MODE_PREFERENCE) {
                 dpadOutputMode = GamepadDpadOutputMode.fromPreference(
                     preferences.getString(GAMEPAD_DPAD_MODE_PREFERENCE, null)
@@ -261,6 +286,10 @@ fun GamepadView(
     var startOffsetY by remember(layoutKey) { mutableFloatStateOf(sharedPrefs.getFloat("${layoutKey}_start_y", 0f)) }
     var startScale by remember(layoutKey) { mutableFloatStateOf(sharedPrefs.getFloat("${layoutKey}_start_scale", 1f)) }
 
+    var trackpadOffsetX by remember(layoutKey) { mutableFloatStateOf(sharedPrefs.getFloat("${layoutKey}_trackpad_x", 0f)) }
+    var trackpadOffsetY by remember(layoutKey) { mutableFloatStateOf(sharedPrefs.getFloat("${layoutKey}_trackpad_y", 0f)) }
+    var trackpadScale by remember(layoutKey) { mutableFloatStateOf(sharedPrefs.getFloat("${layoutKey}_trackpad_scale", 1f)) }
+
     LaunchedEffect(layoutKey, layoutRepository) {
         val values = layoutRepository.load(layoutKey)
         fun stored(suffix: String, current: Float) = values["${layoutKey}_$suffix"] ?: current
@@ -300,6 +329,9 @@ fun GamepadView(
         startOffsetX = stored("start_x", startOffsetX)
         startOffsetY = stored("start_y", startOffsetY)
         startScale = stored("start_scale", startScale)
+        trackpadOffsetX = stored("trackpad_x", trackpadOffsetX)
+        trackpadOffsetY = stored("trackpad_y", trackpadOffsetY)
+        trackpadScale = stored("trackpad_scale", trackpadScale)
     }
 
     val isModified = remember(
@@ -315,7 +347,8 @@ fun GamepadView(
         guideOffsetX, guideOffsetY, guideScale,
         selectOffsetX, selectOffsetY, selectScale,
         shareOffsetX, shareOffsetY, shareScale,
-        startOffsetX, startOffsetY, startScale
+        startOffsetX, startOffsetY, startScale,
+        trackpadOffsetX, trackpadOffsetY, trackpadScale
     ) {
 
         dpadOffsetX != defaultDpadX || dpadOffsetY != defaultDpadY || dpadScale != 1f ||
@@ -329,7 +362,8 @@ fun GamepadView(
         guideOffsetX != 0f || guideOffsetY != 0f || guideScale != 1f ||
         selectOffsetX != 0f || selectOffsetY != 0f || selectScale != 1f ||
         shareOffsetX != 0f || shareOffsetY != 0f || shareScale != 1f ||
-        startOffsetX != 0f || startOffsetY != 0f || startScale != 1f
+        startOffsetX != 0f || startOffsetY != 0f || startScale != 1f ||
+        trackpadOffsetX != 0f || trackpadOffsetY != 0f || trackpadScale != 1f
     }
 
     val resetDefaults = {
@@ -379,6 +413,9 @@ fun GamepadView(
         startOffsetX = 0f
         startOffsetY = 0f
         startScale = 1f
+        trackpadOffsetX = 0f
+        trackpadOffsetY = 0f
+        trackpadScale = 1f
         
         sharedPrefs.edit {
             remove("${layoutKey}_dpad_x")
@@ -417,6 +454,9 @@ fun GamepadView(
             remove("${layoutKey}_start_x")
             remove("${layoutKey}_start_y")
             remove("${layoutKey}_start_scale")
+            remove("${layoutKey}_trackpad_x")
+            remove("${layoutKey}_trackpad_y")
+            remove("${layoutKey}_trackpad_scale")
         }
         pendingLayoutValues.clear()
         scope.launch { layoutRepository.clear(layoutKey) }
@@ -469,6 +509,9 @@ fun GamepadView(
     val isConnected = connectedDevNow != null
     val deviceName = (connectedDevNow ?: btManager.getReconnectTarget())?.name ?: "No Host"
 
+    // A controller attached to the phone feeds the same report as the on-screen controls.
+    val controllerState = remember { ControllerInputState() }
+    var controllerSnapshot by remember { mutableStateOf(ControllerSnapshot()) }
     var buttonMask by remember { mutableIntStateOf(0) }
     var dpadMask by remember { mutableIntStateOf(0) }
     var isGamepadDirty by remember { mutableStateOf(false) }
@@ -485,20 +528,24 @@ fun GamepadView(
             leftStickY = 0f
             rightStickX = 0f
             rightStickY = 0f
+            controllerState.clear()
+            controllerSnapshot = ControllerSnapshot()
             isGamepadDirty = false
         }
     }
 
+    val sendMergedGamepadState = {
+        val merged = mergeControllerInput(
+            buttonMask, dpadMask, leftStickX, leftStickY, rightStickX, rightStickY, controllerSnapshot,
+        )
+        btManager.sendGamepadReport(
+            merged.buttonMask, merged.dpadMask, merged.leftX, merged.leftY, merged.rightX, merged.rightY,
+        )
+    }
+
     val transmitGamepadState = { force: Boolean ->
         if (force) {
-            btManager.sendGamepadReport(
-                buttonMask,
-                dpadMask,
-                leftStickX,
-                leftStickY,
-                rightStickX,
-                rightStickY
-            )
+            sendMergedGamepadState()
             isGamepadDirty = false
         } else {
             isGamepadDirty = true
@@ -509,16 +556,38 @@ fun GamepadView(
         while (isActive) {
             delay(GAMEPAD_REPORT_INTERVAL_MILLIS.milliseconds)
             if (isGamepadDirty) {
-                btManager.sendGamepadReport(
-                    buttonMask,
-                    dpadMask,
-                    leftStickX,
-                    leftStickY,
-                    rightStickX,
-                    rightStickY
-                )
+                sendMergedGamepadState()
                 isGamepadDirty = false
             }
+        }
+    }
+
+    val controllerHost = remember(context) { context.findGameControllerHost() }
+    DisposableEffect(controllerHost, modeSwitchBusy) {
+        if (modeSwitchBusy) {
+            controllerState.clear()
+            controllerSnapshot = ControllerSnapshot()
+        } else {
+            controllerHost?.setGameControllerHandlers(
+                keyHandler = { event ->
+                    val used = controllerState.onKey(event.keyCode, event.action == android.view.KeyEvent.ACTION_DOWN)
+                    if (used) {
+                        controllerSnapshot = controllerState.snapshot
+                        isGamepadDirty = true
+                    }
+                    used
+                },
+                motionHandler = { event ->
+                    controllerState.onMotion(event)
+                    controllerSnapshot = controllerState.snapshot
+                    isGamepadDirty = true
+                    true
+                },
+            )
+        }
+        onDispose {
+            controllerHost?.setGameControllerHandlers(null, null)
+            controllerState.clear()
         }
     }
 
@@ -532,6 +601,8 @@ fun GamepadView(
                 leftStickY = 0f
                 rightStickX = 0f
                 rightStickY = 0f
+                controllerState.clear()
+                controllerSnapshot = ControllerSnapshot()
                 isGamepadDirty = false
                 btManager.sendGamepadReport(0, 0, 0f, 0f, 0f, 0f)
             }
@@ -542,6 +613,20 @@ fun GamepadView(
             // Do not leave the host with a sampled stick/button state after this UI and its
             // 8 ms ticker are disposed. Release reports are safety-critical and bypass sampling.
             btManager.sendGamepadReport(0, 0, 0f, 0f, 0f, 0f)
+        }
+    }
+
+    // With a controller attached the on-screen controls can step aside, leaving the trackpad.
+    val hideControls = hideControlsWithController && controllerAttached && !isEditMode
+    LaunchedEffect(hideControls) {
+        if (hideControls) {
+            buttonMask = 0
+            dpadMask = 0
+            leftStickX = 0f
+            leftStickY = 0f
+            rightStickX = 0f
+            rightStickY = 0f
+            sendMergedGamepadState()
         }
     }
 
@@ -667,6 +752,24 @@ fun GamepadView(
                         ToolbarLabel(config.name)
                     }
 
+                    // Trackpad toggle
+                    ToolbarIconButton(
+                        onClickLabel = if (trackpadEnabled) "Hide trackpad" else "Show trackpad",
+                        onClick = {
+                            val active = !trackpadEnabled
+                            trackpadEnabled = active
+                            sharedPrefs.edit { putBoolean(GAMEPAD_TRACKPAD_PREFERENCE, active) }
+                            triggerVibration(15)
+                        },
+                        modifier = Modifier.testTag("trackpad_gamepad_toggle"),
+                    ) {
+                        ToolbarIcon(
+                            Icons.Default.TouchApp,
+                            if (trackpadEnabled) "Hide trackpad" else "Show trackpad",
+                            tint = if (trackpadEnabled) gp.accent else gp.toolbar.content,
+                        )
+                    }
+
                     // Vibration toggle
                     ToolbarIconButton(
                         onClickLabel = if (isVibrationEnabled) "Turn off vibration" else "Turn on vibration",
@@ -698,7 +801,8 @@ fun GamepadView(
                     isPortrait = isPortrait,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 8.dp)
+                        .graphicsLayer { alpha = if (hideControls) 0f else 1f },
                 ) {
                 if (config.leftStickAboveDpad) {
                     // ── XBOX-STYLE OFFSET LAYOUT ──
@@ -1137,6 +1241,47 @@ fun GamepadView(
                     }
                 }
             }
+                if (hideControls) {
+                    // Hidden controls must not take touches meant for the area behind the trackpad.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope { while (true) awaitPointerEvent() }
+                            },
+                    )
+                }
+                if (trackpadEnabled) BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    // Portrait: just under the shoulder/guide group, in the gap above the sticks.
+                    // Landscape: the free space under the centre buttons.
+                    val portraitTop = minOf(maxHeight * 0.4f, 240.dp) + 2.dp
+                    Box(
+                        modifier = Modifier
+                            .align(if (isPortrait) Alignment.TopCenter else Alignment.BottomCenter)
+                            .padding(top = if (isPortrait) portraitTop else 0.dp, bottom = if (isPortrait) 0.dp else 10.dp),
+                    ) {
+                        EditableComponentWrapper(
+                            isEditMode = isEditMode,
+                            offsetX = trackpadOffsetX,
+                            offsetY = trackpadOffsetY,
+                            scale = trackpadScale,
+                            onOffsetChange = { x, y -> trackpadOffsetX = x; trackpadOffsetY = y; saveLayoutPref("${layoutKey}_trackpad_x", x); saveLayoutPref("${layoutKey}_trackpad_y", y) },
+                            onScaleChange = { s -> trackpadScale = s; saveLayoutPref("${layoutKey}_trackpad_scale", s) },
+                            onTransformEnd = commitLayoutPrefs,
+                            minScale = 0.5f,
+                            maxScale = 3f,
+                        ) {
+                            KeyboardTrackpadPanel(
+                                btManager = btManager,
+                                sharedPrefs = sharedPrefs,
+                                style = KeyboardStyle.MINIMAL,
+                                modifier = Modifier
+                                    .size(width = 150.dp, height = 96.dp)
+                                    .testTag("gamepad_trackpad"),
+                            )
+                        }
+                    }
+                }
         }
     }
 }
@@ -2818,6 +2963,8 @@ private fun EditableComponentWrapper(
     onOffsetChange: (Float, Float) -> Unit,
     onScaleChange: (Float) -> Unit,
     onTransformEnd: () -> Unit,
+    minScale: Float = 0.6f,
+    maxScale: Float = 1.8f,
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current.density
@@ -2878,7 +3025,7 @@ private fun EditableComponentWrapper(
                                 val pan = event.calculatePan()
                                 val zoom = event.calculateZoom()
                             // 1. Update scale via pinch zoom
-                            val newScale = (currentScale * zoom).coerceIn(0.6f, 1.8f)
+                            val newScale = (currentScale * zoom).coerceIn(minScale, maxScale)
                             currentOnScaleChange(newScale)
                             
                             // 2. Update offset with scale factor correction and topbar constraint
@@ -2908,7 +3055,7 @@ private fun EditableComponentWrapper(
                             onDrag = { change, dragAmount ->
                                 change.consume()
                                 val deltaScale = (dragAmount.x + dragAmount.y) / 150f
-                                currentOnScaleChange((currentScale + deltaScale).coerceIn(0.6f, 1.8f))
+                                currentOnScaleChange((currentScale + deltaScale).coerceIn(minScale, maxScale))
                             },
                         )
                     },
@@ -2923,4 +3070,10 @@ private fun EditableComponentWrapper(
             }
         }
     }
+}
+
+private tailrec fun Context.findGameControllerHost(): dev.arnv.bluke.GameControllerHost? = when (this) {
+    is dev.arnv.bluke.GameControllerHost -> this
+    is android.content.ContextWrapper -> if (baseContext === this) null else baseContext.findGameControllerHost()
+    else -> null
 }

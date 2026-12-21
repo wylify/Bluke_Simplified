@@ -3,6 +3,8 @@ package dev.arnv.bluke
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import dev.arnv.bluke.ui.isGameControllerSource
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
@@ -48,10 +50,21 @@ interface HardwareKeyHost {
     fun setHardwareKeyHandler(handler: ((KeyEvent) -> Boolean)?)
 }
 
-class MainActivity : ComponentActivity(), RemoteVolumeKeyHost, HardwareKeyHost {
+/** Lets the gamepad screen take input from a controller attached to the phone. */
+interface GameControllerHost {
+    /** Each handler returns true when it used the event. Pass nulls to stop listening. */
+    fun setGameControllerHandlers(
+        keyHandler: ((KeyEvent) -> Boolean)?,
+        motionHandler: ((MotionEvent) -> Boolean)?,
+    )
+}
+
+class MainActivity : ComponentActivity(), RemoteVolumeKeyHost, HardwareKeyHost, GameControllerHost {
     private lateinit var btManager: BluetoothKeyboardManager
     private var remoteVolumeKeyHandler: ((keyCode: Int, isPressed: Boolean) -> Unit)? = null
     private var hardwareKeyHandler: ((KeyEvent) -> Boolean)? = null
+    private var controllerKeyHandler: ((KeyEvent) -> Boolean)? = null
+    private var controllerMotionHandler: ((MotionEvent) -> Boolean)? = null
     private val pendingUpdate = MutableStateFlow<GitHubRelease?>(null)
 
     private val permissionLauncher = registerForActivityResult(
@@ -213,8 +226,24 @@ class MainActivity : ComponentActivity(), RemoteVolumeKeyHost, HardwareKeyHost {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isGameControllerSource(event.source) && controllerKeyHandler?.invoke(event) == true) return true
         if (hardwareKeyHandler?.invoke(event) == true) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isGameControllerSource(event.source) && event.action == MotionEvent.ACTION_MOVE &&
+            controllerMotionHandler?.invoke(event) == true
+        ) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun setGameControllerHandlers(
+        keyHandler: ((KeyEvent) -> Boolean)?,
+        motionHandler: ((MotionEvent) -> Boolean)?,
+    ) {
+        controllerKeyHandler = keyHandler
+        controllerMotionHandler = motionHandler
     }
 
     override fun setHardwareKeyHandler(handler: ((KeyEvent) -> Boolean)?) {
@@ -254,6 +283,8 @@ class MainActivity : ComponentActivity(), RemoteVolumeKeyHost, HardwareKeyHost {
     override fun onDestroy() {
         remoteVolumeKeyHandler = null
         hardwareKeyHandler = null
+        controllerKeyHandler = null
+        controllerMotionHandler = null
         super.onDestroy()
     }
 }
