@@ -9,7 +9,7 @@ plugins {
 
 android {
   namespace = "dev.arnv.bluke"
-  compileSdk { version = release(37) }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "com.wylify.simplybluke"
