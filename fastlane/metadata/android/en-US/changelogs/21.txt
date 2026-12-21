@@ -1,0 +1,2 @@
+• Updated to the latest Android libraries and SDK for better stability
+• Under-the-hood cleanups; everything looks and works as before

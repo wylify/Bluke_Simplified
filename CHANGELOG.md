@@ -3,6 +3,11 @@
 All notable user-facing changes to Simply Bluke, a fork of [Bluke](https://github.com/arnav-kr/Bluke) by Arnav Kumar, are documented in this file. Entries before 1.1.1 come from the original Bluke project.
 For detailed usage instructions, see the [Usage Guide](docs/USAGE.md).
 
+## [1.2.1] - 2026-12-21
+
+### Improved & Fixed
+- **Up to date under the hood:** Updated the app to the latest Android libraries, Kotlin and the Android 37.1 SDK, and cleaned up the code that used outdated APIs. Sliders, the paste button in theme import and the settings screens look and work as before.
+
 ## [1.2.0] - 2026-11-18
 
 ### Added
