@@ -56,11 +56,19 @@ enum class LaptopTrackpadPosition(val preferenceValue: String, val displayName: 
     }
 }
 
-/** Narrowest screen, in dp, that fits the full layout next to or above a trackpad. */
+/**
+ * Smallest-side size, in dp, that fits the full layout next to or above a trackpad. It is the
+ * shorter side, not the width, so a phone turned to landscape (wide but short) does not qualify.
+ */
 const val LAPTOP_LAYOUT_MIN_WIDTH_DP = 600
 
-/** True when the screen is wide enough for the laptop layout (tablets, unfolded foldables). */
-fun isWideEnoughForLaptopLayout(screenWidthDp: Int): Boolean = screenWidthDp >= LAPTOP_LAYOUT_MIN_WIDTH_DP
+/**
+ * True when the window is large enough for the laptop layout (tablets, unfolded foldables).
+ * Pass `Configuration.smallestScreenWidthDp`: it is the same in portrait and landscape, so
+ * closed foldables and ordinary phones never qualify, whichever way they are held.
+ */
+fun isWideEnoughForLaptopLayout(smallestScreenWidthDp: Int): Boolean =
+    smallestScreenWidthDp >= LAPTOP_LAYOUT_MIN_WIDTH_DP
 
 private const val KEYBOARD_HEIGHT_PORTRAIT_PREFERENCE = "keyboard_height_portrait"
 private const val KEYBOARD_HEIGHT_LANDSCAPE_PREFERENCE = "keyboard_height_landscape"

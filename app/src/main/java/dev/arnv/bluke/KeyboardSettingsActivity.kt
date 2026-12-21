@@ -157,7 +157,7 @@ class KeyboardSettingsActivity : ComponentActivity() {
                 }
                 var hardwareMode by remember { mutableStateOf(preferences.hardwareKeyboardMode()) }
                 val physicalKeyboardFound = LocalConfiguration.current.hasPhysicalKeyboard()
-                val isWideScreen = isWideEnoughForLaptopLayout(LocalConfiguration.current.screenWidthDp)
+                val isWideScreen = isWideEnoughForLaptopLayout(LocalConfiguration.current.smallestScreenWidthDp)
                 var laptopLayout by remember { mutableStateOf(preferences.getBoolean(KEYBOARD_LAPTOP_LAYOUT_PREFERENCE, false)) }
                 var laptopTrackpad by remember {
                     mutableStateOf(LaptopTrackpadPosition.fromPreference(preferences.getString(KEYBOARD_LAPTOP_TRACKPAD_PREFERENCE, null)))

@@ -164,7 +164,7 @@ fun HomeScreen(
     var laptopTrackpadPosition by remember {
         mutableStateOf(LaptopTrackpadPosition.fromPreference(sharedPrefs.getString(KEYBOARD_LAPTOP_TRACKPAD_PREFERENCE, null)))
     }
-    val isWideScreen = isWideEnoughForLaptopLayout(LocalConfiguration.current.screenWidthDp)
+    val isWideScreen = isWideEnoughForLaptopLayout(LocalConfiguration.current.smallestScreenWidthDp)
     var keyboardHeightFraction by remember(isPortrait) { mutableStateOf(sharedPrefs.keyboardHeightFraction(isPortrait)) }
     var hardwareKeyboardMode by remember { mutableStateOf(sharedPrefs.hardwareKeyboardMode()) }
     val hasPhysicalKeyboard = LocalConfiguration.current.hasPhysicalKeyboard()
@@ -515,10 +515,10 @@ fun HomeScreen(
             }
         } else {
             try {
-                @Suppress("SourceLockedOrientationActivity")
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                // The home page and menus rotate freely.
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             } catch (e: Exception) {
-                Log.e("HomeScreen", "Error setting orientation to portrait: ${e.message}")
+                Log.e("HomeScreen", "Error setting orientation: ${e.message}")
             }
         }
     }
@@ -1448,6 +1448,8 @@ fun HomeScreen(
                             .fillMaxSize()
                             .padding(top = innerPadding.calculateTopPadding())
                             .background(MaterialTheme.colorScheme.background)
+                            // In landscape the cutout and navigation bar sit at the sides.
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     ) {
                         if (btState.blocksInputLaunch()) {
                             ProfileNotSupportedScreen(
