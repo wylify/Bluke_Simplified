@@ -62,8 +62,12 @@ android {
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
+      resValue("string", "launcher_label", "Simply Bluke ${defaultConfig.versionName} (${defaultConfig.versionCode})")
     }
     debug {
+      // Installs next to the release app; its own icon (src/debug/res) marks it as the dev build.
+      applicationIdSuffix = ".dev"
+      resValue("string", "launcher_label", "Simply Bluke Dev ${defaultConfig.versionName} (${defaultConfig.versionCode})")
     }
   }
   compileOptions {
@@ -73,6 +77,7 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+    resValues = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
