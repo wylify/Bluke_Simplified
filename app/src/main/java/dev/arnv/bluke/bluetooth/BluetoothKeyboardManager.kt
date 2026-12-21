@@ -680,7 +680,7 @@ class BluetoothKeyboardManager(private val context: Context) {
             return
         }
         val pending = connectRequestProcessor.pending.value
-        if (pending?.device?.address == device.address && _hasPendingConnection.value &&
+        if (pending != null && pending.device.address == device.address && _hasPendingConnection.value &&
             !(pending.automatic && !automatic)) return
         lastConnectedDevice = device
         stopScanning()
@@ -820,6 +820,7 @@ class BluetoothKeyboardManager(private val context: Context) {
         }
         sessionOperationJob = job
         job.start()
+        return
     }
 
     private fun initProfileListener() {
@@ -1578,7 +1579,7 @@ class BluetoothKeyboardManager(private val context: Context) {
                 } == true) switchGamepadDescriptor()
         }
         job.start()
-        Unit
+        return
     }
 
     @SuppressLint("MissingPermission")

@@ -1632,6 +1632,7 @@ private fun FaceButtonsDiamond(
             }
         }
         activePressedButtons.removeAll(toRemove.toSet())
+        Unit
     }
 
     Box(

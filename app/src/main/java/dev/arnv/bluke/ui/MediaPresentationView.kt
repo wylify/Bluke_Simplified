@@ -220,11 +220,13 @@ internal fun MediaPresentationView(
     @Suppress("DEPRECATION")
     fun triggerVibration(milliseconds: Long) {
         if (!isVibrationEnabled) return
-        runCatching {
+        try {
             val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             vibrator?.vibrate(
                 VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE),
             )
+        } catch (_: Exception) {
+            // Vibration is best-effort.
         }
     }
 

@@ -3,7 +3,7 @@ package dev.arnv.bluke.ui
 import android.content.Context
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider

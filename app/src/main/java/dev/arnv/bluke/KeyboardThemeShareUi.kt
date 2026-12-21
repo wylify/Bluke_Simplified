@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -437,7 +437,7 @@ internal fun ImportThemeDialog(
     onScan: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var pasted by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -522,7 +522,11 @@ internal fun ImportThemeDialog(
                     maxLines = 4,
                     trailingIcon = {
                         androidx.compose.material3.IconButton(onClick = {
-                            clipboard.getText()?.text?.let { pasted = it.take(KeyboardThemeSharing.MAX_INPUT_CHARS) }
+                            scope.launch {
+                                clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }
+                                    ?.getItemAt(0)?.text?.toString()
+                                    ?.let { pasted = it.take(KeyboardThemeSharing.MAX_INPUT_CHARS) }
+                            }
                         }) {
                             Icon(Icons.Default.ContentPaste, contentDescription = "Paste from clipboard")
                         }

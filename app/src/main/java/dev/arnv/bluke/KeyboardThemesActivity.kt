@@ -57,7 +57,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -880,7 +879,7 @@ private fun KeyboardThemeEditor(
                     "Text size: ${(selectedStyle.legendScale * 100).roundToInt()}%",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Slider(
+                ValueSlider(
                     value = selectedStyle.legendScale,
                     onValueChange = { scale -> updateTargetStyle { it.copy(legendScale = scale) } },
                     valueRange = 0.7f..1.5f,
