@@ -9,14 +9,14 @@ plugins {
 
 android {
   namespace = "dev.arnv.bluke"
-  compileSdk { version = release(37) }
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "com.wylify.simplybluke"
     minSdk = 28
     targetSdk = 36
-    versionCode = 20
-    versionName = "1.2.0"
+    versionCode = 21
+    versionName = "1.2.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

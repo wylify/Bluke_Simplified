@@ -193,7 +193,7 @@ class BehaviorActivity : ComponentActivity() {
 /** A slider from 0.25x to 3x in quarter steps, sized to sit at the end of a settings row. */
 @Composable
 private fun TouchpadSpeedSlider(value: Float, label: String, onChange: (Float) -> Unit) {
-    Slider(
+    ValueSlider(
         value = value,
         onValueChange = { onChange(snapTouchpadSpeed(it)) },
         valueRange = MIN_TOUCHPAD_SPEED..MAX_TOUCHPAD_SPEED,

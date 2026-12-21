@@ -1063,7 +1063,6 @@ fun TouchGestureLayer(
                                 ) {}
                             }
                         }
-                        else -> {}
                     }
                 }
             }

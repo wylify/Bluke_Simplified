@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.LaptopWindows
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.ViewQuilt
+import androidx.compose.material.icons.automirrored.filled.ViewQuilt
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Settings
@@ -34,7 +34,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -164,7 +163,7 @@ class KeyboardSettingsActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Slider(
+                                ValueSlider(
                                     value = keySensitivity,
                                     onValueChange = {
                                         keySensitivity = it
@@ -268,7 +267,7 @@ class KeyboardSettingsActivity : ComponentActivity() {
                                 SettingsItemData(
                                     title = "Trackpad with keyboard",
                                     subtitle = "Above the keys in portrait, beside them in landscape, also in hardware keyboard mode. Also switchable from the keyboard toolbar",
-                                    icon = { Icon(Icons.Default.ViewQuilt, null, tint = MaterialTheme.colorScheme.primary) },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.ViewQuilt, null, tint = MaterialTheme.colorScheme.primary) },
                                     action = {
                                         Switch(checked = showTrackpad, onCheckedChange = ::setShowTrackpad)
                                     },
